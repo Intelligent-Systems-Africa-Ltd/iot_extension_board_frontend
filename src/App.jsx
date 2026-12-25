@@ -41,7 +41,7 @@ body{background:var(--bg);transition:background .2s}
 .pagehead h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .pagehead p{color:var(--muted);font-size:14px;margin-top:4px}
 .body{display:flex;flex:1 1 auto;width:100%;min-width:0;align-items:stretch}
-.side{border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:78px;height:calc(100vh - 78px);background:var(--panel) width:240px;flex:none;transition:width .2s ease;overflow:hidden}
+.side{border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:78px;height:calc(100vh - 78px);background:var(--panel);width:240px;flex:none;transition:width .2s ease;overflow:hidden}
 .sdiv{height:1px;background:var(--line);margin:8px 6px}
 .side.collapsed{width:72px}
 .side.collapsed .nlabel{display:none}
@@ -67,8 +67,7 @@ body{background:var(--bg);transition:background .2s}
 .kpi b{display:block;font-size:30px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
 .unit{margin-bottom:44px}
 .uhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.uname{font-size:20px;font-weight:700;letter-spacing:-.01em;displa
-:flex;align-items:center;gap:8px;color:var(--text)}
+.uname{font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;color:var(--text)}
 .nameinput{font:700 20px 'Manrope',sans-serif;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:4px 10px;width:min(420px,80vw)}
 .uid{color:var(--muted);font-size:12px;letter-spacing:1px;margin-top:4px}
 .grid{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(260px,1fr) minmax(260px,1fr);gap:20px}
@@ -101,7 +100,7 @@ body{background:var(--bg);transition:background .2s}
 .modal{position:fixed;inset:0;background:rgba(2,6,12,.6);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .card{width:100%;max-width:440px}
 .field{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text);font:500 15px 'Manrope',sans-serif}
-.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 7px}
+.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 7px;text-align:left}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:5px 12px;font:500 13px 'Manrope',sans-serif;cursor:pointer}
 .chip:hover{color:var(--text);background:var(--hover)}
@@ -122,7 +121,7 @@ body{background:var(--bg);transition:background .2s}
 .authfoot{position:absolute!important;bottom:22px;left:0;right:0;font-size:12px;opacity:.55}
 
 .authform{display:grid;place-items:center;padding:32px;background:var(--bg);position:relative}
-.authform form{width:100%;max-width:400px}
+.authform form{width:100%;max-width:400px;text-align:left}
 .authform h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .authform .alt{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
 .authform .alt button{background:none;border:0;color:var(--accent);font:600 14px 'Manrope',sans-serif;cursor:pointer}
@@ -134,13 +133,14 @@ body{background:var(--bg);transition:background .2s}
  .sdiv,.sidetoggle{display:none}.body{grid-template-columns:1fr}.tleft{gap:16px}.topbar{flex-wrap:wrap;padding:10px 16px}
  .auth{grid-template-columns:1fr}.authside{display:none}
  .side,.side.collapsed{width:100%}.side.collapsed .nlabel{display:inline}
+}
 
 .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 18px;margin-bottom:20px;border-radius:14px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:14px}
 .banner.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
 .info{color:var(--green);font-size:13px;margin-top:12px}
 .forgot{background:none;border:0;color:var(--accent);font:600 13px 'Manrope',sans-serif;cursor:pointer;padding:0}
 
-.fcard{width:100%;max-width:400px}
+.fcard{width:100%;max-width:400px;text-align:left}
 .backlink{display:inline-flex;align-items:center;gap:8px;background:none;border:0;color:var(--muted);font:600 13px 'Manrope',sans-serif;cursor:pointer;padding:6px 0;margin-bottom:28px}
 .backlink:hover{color:var(--text)}
 .badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:22px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
@@ -152,8 +152,7 @@ body{background:var(--bg);transition:background .2s}
 .meter i{height:4px;border-radius:4px;background:var(--line);transition:background .2s}
 .rule{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:10px}
 .rule.met{color:var(--green)}
-
-}`;
+`;
 
 // ───────── Brand ─────────
 function Logo({ size = 38 }) {
@@ -509,13 +508,20 @@ const stateFields = (key, d) =>
   key === "relay" ? { relay: d } : key === "mains" ? { mains: d.mains } : key === "dht" ? { dht: d } :
   key === "battery" ? { battery: d } : key === "status" ? { online: d.status === "online" } : {};
 const QUICK_NAMES = ["Refrigerator", "Freezer", "TV", "Air conditioner"];
+const NAV_ITEMS = [
+  { id: "overview", label: "Overview", icon: FiHome },
+  { id: "sockets", label: "Sockets", icon: FiPower },
+  { id: "environment", label: "Environment", icon: FiThermometer },
+  { id: "power", label: "Power", icon: FiZap },
+  { id: "settings", label: "Settings", icon: FiSettings },
+];
 
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark"));
   const [user, setUser] = useState(undefined);        // undefined = still checking, null = signed out
+  const [tab, setTab] = useState("overview");
   const [list, setList] = useState([]);               // [{ id, name }] from the server
   const [boards, setBoards] = useState({});
-  const [link, setLink] = useState("Connecting");
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", id: "", code: "" });
@@ -560,7 +566,7 @@ export default function App() {
       ws = sock; wsRef.current = sock;
       sock.onopen = () => {
         if (closed) return;
-        retry = 0; setLink("Connected");
+        retry = 0;
         sock.send(JSON.stringify({ type: "subscribe", devices: idKeyRef.current ? idKeyRef.current.split(",") : [] }));
       };
       sock.onmessage = (e) => {
@@ -574,7 +580,6 @@ export default function App() {
       };
       sock.onclose = (ev) => {
         if (closed) return;
-        setLink("Reconnecting");
         if (ev.code === 4001) return;
         api("/api/auth/me").catch((x) => { if (x.status === 401) setUser(null); });   // signed out elsewhere?
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
@@ -639,7 +644,6 @@ export default function App() {
   const onN = list.filter((b) => stat(b).online && stat(b).relay?.actual === "ON").length;
   const attention = list.filter((b) => { const x = stat(b); return !x.online || x.mains === "OFF" || x.relay?.match === false; }).length;
   const initials = (user.fullName || user.email).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  const linkColor = link === "Connected" ? C.green : C.amber;
 
   return (
   <div className="app">
@@ -650,7 +654,6 @@ export default function App() {
         <div className="brand"><Logo size={46} /><div><div className="bname">{PRODUCT_NAME}</div></div></div>
       </div>
       <div className="tools">
-        <span className="pill"><span className="dot" style={{ background: linkColor }} />{link === "Connected" ? "Live" : link}</span>
         <button className="iconbtn" onClick={toggleTheme} aria-label="Switch theme">{theme === "dark" ? <FiSun size={19} /> : <FiMoon size={19} />}</button>
         <button className="iconbtn" aria-label="Notifications"><FiBell size={19} /></button>
         <button className="avatar" onClick={() => setMenu(!menu)} aria-label="Account menu">{initials}</button>
@@ -670,11 +673,17 @@ export default function App() {
           <FiSidebar size={18} /><span className="nlabel">Collapse</span>
         </button>
         <div className="sdiv" />
-        <button className="nav on" title="Overview"><FiHome size={18} /><span className="nlabel">Overview</span></button>
-        <button className="nav" title="Sockets"><FiPower size={18} /><span className="nlabel">Sockets</span></button>
-        <button className="nav" title="Environment"><FiThermometer size={18} /><span className="nlabel">Environment</span></button>
-        <button className="nav" title="Power"><FiZap size={18} /><span className="nlabel">Power</span></button>
-        <button className="nav" title="Settings"><FiSettings size={18} /><span className="nlabel">Settings</span></button>
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            className={`nav${tab === id ? " on" : ""}`}
+            title={label}
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={18} /><span className="nlabel">{label}</span>
+          </button>
+        ))}
       </aside>
 
       <main className="main">
@@ -687,25 +696,212 @@ export default function App() {
         {notice && (
           <div className="banner ok" role="status"><span>{notice}</span><button className="btn sm" onClick={() => setNotice("")}>Dismiss</button></div>
         )}
-        
-        <div className="pagehead">
-          <div><h1>Overview</h1><p>Welcome back, {user.fullName.split(" ")[0]}</p></div>
-          <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
-        </div>
-        <div className="kpis">
-          <div className="kpi"><small><FiPower size={15} /> Boards</small><b>{total}</b></div>
-          <div className="kpi"><small><FiWifi size={15} /> Online</small><b style={{ color: total && onlineN === total ? C.green : C.text }}>{onlineN}<span className="muted" style={{ fontSize: 16 }}> / {total}</span></b></div>
-          <div className="kpi"><small><FiZap size={15} /> Sockets on</small><b>{onN}</b></div>
-          <div className="kpi"><small><FiAlertTriangle size={15} /> Needs attention</small><b style={{ color: attention ? C.amber : C.green }}>{attention}</b></div>
-        </div>
 
-        {list.length === 0 && (
-          <div className="empty">
-            <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
-            <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
-          </div>
+        {tab === "overview" && (
+          <>
+            <div className="pagehead">
+              <div><h1>Overview</h1><p>Welcome back, {user.fullName.split(" ")[0]}</p></div>
+              <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+            </div>
+            <div className="kpis">
+              <div className="kpi"><small><FiPower size={15} /> Boards</small><b>{total}</b></div>
+              <div className="kpi"><small><FiWifi size={15} /> Online</small><b style={{ color: total && onlineN === total ? C.green : C.text }}>{onlineN}<span className="muted" style={{ fontSize: 16 }}> / {total}</span></b></div>
+              <div className="kpi"><small><FiZap size={15} /> Sockets on</small><b>{onN}</b></div>
+              <div className="kpi"><small><FiAlertTriangle size={15} /> Needs attention</small><b style={{ color: attention ? C.amber : C.green }}>{attention}</b></div>
+            </div>
+
+            {list.length === 0 && (
+              <div className="empty">
+                <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
+                <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+              </div>
+            )}
+            {list.map((b) => <Unit key={b.id} meta={b} board={stat(b)} onCommand={command} onLog={addLog} onRename={rename} onRemove={() => remove(b)} />)}
+          </>
         )}
-        {list.map((b) => <Unit key={b.id} meta={b} board={stat(b)} onCommand={command} onLog={addLog} onRename={rename} onRemove={() => remove(b)} />)}
+
+        {tab === "sockets" && (
+          <>
+            <div className="pagehead">
+              <div><h1>Sockets</h1><p>Control power for each connected extension board.</p></div>
+              <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+            </div>
+            {list.length === 0 ? (
+              <div className="empty">
+                <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
+                <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+              </div>
+            ) : (
+              <div className="two">
+                {list.map((b) => {
+                  const board = stat(b);
+                  const unknown = !board.online || !board.relay;
+                  const isOn = !unknown && board.relay.actual === "ON";
+                  const fault = !unknown && board.relay.match === false;
+                  return (
+                    <div className="card" key={b.id} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                      <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div className="uid">{b.id}</div>
+                        </div>
+                        <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
+                      </div>
+                      <Socket on={isOn} unknown={unknown} fault={fault} />
+                      <div className="state" style={{ color: fault ? C.red : isOn ? C.green : C.text }}>{unknown ? "–" : isOn ? "On" : "Off"}</div>
+                      <div className="sub">
+                        {fault ? <span style={{ color: C.red }}>Relay mismatch (asked {board.relay.commanded}, shows {board.relay.actual})</span>
+                          : !board.online ? "Board is offline" : isOn ? "Power is on" : "Power is off"}
+                      </div>
+                      <div className="btns">
+                        <button className={`btn${isOn ? " primary" : ""}`} disabled={!board.online} onClick={() => command(b.id, "ON")}>Turn on</button>
+                        <button className={`btn${!unknown && !isOn ? " primary" : ""}`} disabled={!board.online} onClick={() => command(b.id, "OFF")}>Turn off</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "environment" && (
+          <>
+            <div className="pagehead">
+              <div><h1>Environment</h1><p>Live temperature and humidity inside each socket.</p></div>
+            </div>
+            {list.length === 0 ? (
+              <div className="empty">
+                <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
+                <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+              </div>
+            ) : (
+              <div className="two">
+                {list.map((b) => {
+                  const board = stat(b);
+                  return (
+                    <div className="card" key={b.id}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div className="uid">{b.id}</div>
+                        </div>
+                        <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
+                      </div>
+                      <div className="two">
+                        <Gauge value={board.dht?.temperature ?? null} min={0} max={60} stops={FIRE} unit="°C" label="Temperature" decimals={1} />
+                        <Gauge value={board.dht?.humidity ?? null} min={0} max={100} stops={WATER} unit="%" label="Humidity" icon={<FiDroplet style={{ verticalAlign: -2 }} />} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "power" && (
+          <>
+            <div className="pagehead">
+              <div><h1>Power</h1><p>Mains supply status and backup battery health.</p></div>
+            </div>
+            {list.length === 0 ? (
+              <div className="empty">
+                <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
+                <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
+              </div>
+            ) : (
+              <div className="two">
+                {list.map((b) => {
+                  const board = stat(b);
+                  const onBattery = board.mains === "OFF";
+                  const pct = board.battery ? board.battery.percent : null;
+                  const battColor = pct == null ? C.muted : pct < 20 ? C.red : onBattery ? C.amber : C.green;
+                  return (
+                    <div className="card" key={b.id}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div className="uid">{b.id}</div>
+                        </div>
+                        <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
+                      </div>
+                      <div className="row"><span className="muted">Mains supply</span>
+                        <strong style={{ color: onBattery ? C.amber : board.mains ? C.green : C.muted }}>{onBattery ? "Lost" : board.mains ? "Available" : "Waiting"}</strong></div>
+                      <div className="row"><span className="muted">Running on</span>
+                        <strong>{onBattery ? <span style={{ color: C.amber }}>Backup battery</span> : board.mains ? "Mains" : "–"}</strong></div>
+                      <div className="row" style={{ display: "block" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span className="muted"><FiBatteryCharging style={{ verticalAlign: -2 }} /> Backup battery</span>
+                          <strong style={{ color: battColor }}>{pct == null ? "–" : `${pct}%`}{board.battery?.voltage ? <span className="muted" style={{ fontWeight: 400 }}> · {board.battery.voltage.toFixed(2)} V</span> : null}</strong>
+                        </div>
+                        <div className="bar"><div style={{ width: `${pct ?? 0}%`, background: battColor }} /></div>
+                      </div>
+                      {onBattery && (
+                        <p className="sub" style={{ color: C.amber, textAlign: "left", marginTop: 10 }}>
+                          Mains has failed. Running on backup battery{pct != null ? ` (${pct}%)` : ""}.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "settings" && (
+          <>
+            <div className="pagehead">
+              <div><h1>Settings</h1><p>Manage your account, appearance, and linked boards.</p></div>
+            </div>
+            <div className="two">
+              <div className="card">
+                <h3><FiMail size={16} /> Account</h3>
+                <div className="row"><span className="muted">Name</span><strong>{user.fullName}</strong></div>
+                <div className="row"><span className="muted">Email</span><strong>{user.email}</strong></div>
+                <div className="row">
+                  <span className="muted">Verification</span>
+                  <strong style={{ color: user.emailVerified ? C.green : C.amber }}>{user.emailVerified ? "Verified" : "Pending"}</strong>
+                </div>
+                <div className="btns" style={{ maxWidth: "none" }}>
+                  {!user.emailVerified && <button className="btn" onClick={resend} disabled={resent}>{resent ? "Email sent" : "Resend verification"}</button>}
+                  <button className="btn" onClick={signOut}><FiLogOut size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Sign out</button>
+                </div>
+              </div>
+              <div className="card">
+                <h3>{theme === "dark" ? <FiMoon size={16} /> : <FiSun size={16} />} Appearance</h3>
+                <div className="row">
+                  <span className="muted">Theme</span>
+                  <strong style={{ textTransform: "capitalize" }}>{theme}</strong>
+                </div>
+                <div className="btns" style={{ maxWidth: "none" }}>
+                  <button className={`btn${theme === "light" ? " primary" : ""}`} onClick={() => setTheme("light")}><FiSun size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Light</button>
+                  <button className={`btn${theme === "dark" ? " primary" : ""}`} onClick={() => setTheme("dark")}><FiMoon size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Dark</button>
+                </div>
+              </div>
+            </div>
+            <div className="card" style={{ marginTop: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
+                <h3 style={{ marginBottom: 0 }}><FiPower size={16} /> Linked extension boards ({list.length})</h3>
+                <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add board</button>
+              </div>
+              {list.length === 0 ? (
+                <p className="muted">No extension boards linked to your account yet.</p>
+              ) : (
+                list.map((b) => (
+                  <div className="row" key={b.id}>
+                    <div>
+                      <strong>{b.name}</strong>
+                      <div className="uid" style={{ marginTop: 2 }}>{b.id}</div>
+                    </div>
+                    <button className="btn sm" onClick={() => remove(b)}><FiTrash2 size={15} /> Remove</button>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </main>
     </div>
 
