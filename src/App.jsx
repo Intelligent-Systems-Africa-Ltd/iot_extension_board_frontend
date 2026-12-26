@@ -539,6 +539,7 @@ export default function App() {
   const [resetToken, setResetToken] = useState("");
   const [resent, setResent] = useState(false);
   const wsRef = useRef(null);
+  const menuRef = useRef(null);
   const idKey = list.map((b) => b.id).join(",");
   const idKeyRef = useRef(idKey);
   idKeyRef.current = idKey;
@@ -547,6 +548,21 @@ export default function App() {
   useEffect(() => { document.title = PRODUCT_NAME; }, []);
   useEffect(() => { api("/api/auth/me").then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch {} }, [collapsed]);
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menu]);
   useEffect(() => {
     if (!user) { setDevicesLoading(false); return; }
     let active = true;
@@ -684,13 +700,15 @@ export default function App() {
       <div className="tools">
         <button className="iconbtn" onClick={toggleTheme} aria-label="Switch theme">{theme === "dark" ? <FiSun size={19} /> : <FiMoon size={19} />}</button>
         <button className="iconbtn" aria-label="Notifications"><FiBell size={19} /></button>
-        <button className="avatar" onClick={() => setMenu(!menu)} aria-label="Account menu">{initials}</button>
-        {menu && (
-          <div className="menu" role="menu">
-            <div className="who"><b>{user.fullName}</b><span>{user.email}</span></div>
-            <button className="nav" onClick={signOut}><FiLogOut size={16} /> Sign out</button>
-          </div>
-        )}
+        <div ref={menuRef} style={{ position: "relative", display: "inline-flex" }}>
+          <button className="avatar" onClick={() => setMenu((open) => !open)} aria-label="Account menu" aria-expanded={menu} aria-haspopup="menu">{initials}</button>
+          {menu && (
+            <div className="menu" role="menu">
+              <div className="who"><b>{user.fullName}</b><span>{user.email}</span></div>
+              <button className="nav" onClick={signOut}><FiLogOut size={16} /> Sign out</button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
 
