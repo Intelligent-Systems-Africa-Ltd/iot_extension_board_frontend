@@ -4,10 +4,23 @@
     <meta charset="UTF-8"/>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>iot-extension-board-frontend</title>
+    <title>Remote Socket Control</title>
+    <style>
+      html,body{margin:0;background:#0b0d10;color:#8a93a2;font-family:system-ui,sans-serif}
+      @media (prefers-color-scheme:light){html,body{background:#f3f5f9;color:#64748b}}
+      .init-loader{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:14px}
+      .init-spinner{width:28px;height:28px;border-radius:50%;border:2.5px solid rgba(138,147,162,.25);border-top-color:#3b9cff;animation:init-spin .75s linear infinite}
+      @keyframes init-spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.init-spinner{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="init-loader" role="status" aria-live="polite">
+        <div class="init-spinner" aria-hidden="true"></div>
+        <p style="margin:0">Loading…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

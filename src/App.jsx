@@ -95,7 +95,11 @@ body{background:var(--bg);transition:background .2s}
 .bar>div{height:100%;border-radius:6px;transition:width .25s}
 .glow{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
-@media (prefers-reduced-motion:reduce){.glow{animation:none}}
+.loader{min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--muted);font-family:'Manrope',system-ui,sans-serif;font-size:14px;font-weight:500}
+.loader.inline{min-height:220px;background:transparent}
+.spinner{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.glow,.spinner{animation:none}}
 .empty{border:1px dashed var(--line);border-radius:18px;padding:64px 24px;text-align:center;color:var(--muted);background:var(--panel)}
 .modal{position:fixed;inset:0;background:rgba(2,6,12,.6);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .card{width:100%;max-width:440px}
@@ -521,6 +525,7 @@ export default function App() {
   const [user, setUser] = useState(undefined);        // undefined = still checking, null = signed out
   const [tab, setTab] = useState("overview");
   const [list, setList] = useState([]);               // [{ id, name }] from the server
+  const [devicesLoading, setDevicesLoading] = useState(false);
   const [boards, setBoards] = useState({});
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -541,8 +546,14 @@ export default function App() {
   useEffect(() => { api("/api/auth/me").then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch {} }, [collapsed]);
   useEffect(() => {
-    if (!user) return;
-    api("/api/my/devices").then((rows) => setList(rows.map((r) => ({ id: r.deviceId, name: r.name })))).catch(() => {});
+    if (!user) { setDevicesLoading(false); return; }
+    let active = true;
+    setDevicesLoading(true);
+    api("/api/my/devices")
+      .then((rows) => { if (active) setList(rows.map((r) => ({ id: r.deviceId, name: r.name }))); })
+      .catch(() => {})
+      .finally(() => { if (active) setDevicesLoading(false); });
+    return () => { active = false; };
   }, [user?.id]);
   useEffect(() => {   // email links look like  /#verify=TOKEN  or  /#reset=TOKEN
   const m = window.location.hash.match(/^#(verify|reset)=([\w-]+)$/);
@@ -631,7 +642,16 @@ export default function App() {
   };
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
-  if (user === undefined) return <style>{css}</style>;
+  if (user === undefined) return (
+    <>
+      <style>{css}</style>
+      <div className="loader" role="status" aria-live="polite">
+        <Logo size={52} />
+        <div className="spinner" aria-hidden="true" />
+        <p>Loading…</p>
+      </div>
+    </>
+  );
   if (user === null || resetToken) return (
   <><style>{css}</style>
     <AuthScreen onAuthed={(u) => { setNotice(""); setUser(u); }} theme={theme} onTheme={toggleTheme} resetToken={resetToken}
@@ -710,13 +730,15 @@ export default function App() {
               <div className="kpi"><small><FiAlertTriangle size={15} /> Needs attention</small><b style={{ color: attention ? C.amber : C.green }}>{attention}</b></div>
             </div>
 
-            {list.length === 0 && (
+            {devicesLoading ? (
+              <div className="loader inline" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>Loading your boards…</p></div>
+            ) : list.length === 0 && (
               <div className="empty">
                 <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
                 <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
               </div>
             )}
-            {list.map((b) => <Unit key={b.id} meta={b} board={stat(b)} onCommand={command} onLog={addLog} onRename={rename} onRemove={() => remove(b)} />)}
+            {!devicesLoading && list.map((b) => <Unit key={b.id} meta={b} board={stat(b)} onCommand={command} onLog={addLog} onRename={rename} onRemove={() => remove(b)} />)}
           </>
         )}
 
@@ -726,7 +748,9 @@ export default function App() {
               <div><h1>Sockets</h1><p>Control power for each connected extension board.</p></div>
               <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
             </div>
-            {list.length === 0 ? (
+            {devicesLoading ? (
+              <div className="loader inline" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>Loading your boards…</p></div>
+            ) : list.length === 0 ? (
               <div className="empty">
                 <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
                 <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
@@ -770,7 +794,9 @@ export default function App() {
             <div className="pagehead">
               <div><h1>Environment</h1><p>Live temperature and humidity inside each socket.</p></div>
             </div>
-            {list.length === 0 ? (
+            {devicesLoading ? (
+              <div className="loader inline" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>Loading your boards…</p></div>
+            ) : list.length === 0 ? (
               <div className="empty">
                 <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
                 <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
@@ -805,7 +831,9 @@ export default function App() {
             <div className="pagehead">
               <div><h1>Power</h1><p>Mains supply status and backup battery health.</p></div>
             </div>
-            {list.length === 0 ? (
+            {devicesLoading ? (
+              <div className="loader inline" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>Loading your boards…</p></div>
+            ) : list.length === 0 ? (
               <div className="empty">
                 <p style={{ marginBottom: 16 }}>No extension boards on your account yet.</p>
                 <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add extension board</button>
@@ -886,7 +914,9 @@ export default function App() {
                 <h3 style={{ marginBottom: 0 }}><FiPower size={16} /> Linked extension boards ({list.length})</h3>
                 <button className="btn primary sm" onClick={() => setAdding(true)}><FiPlus size={16} /> Add board</button>
               </div>
-              {list.length === 0 ? (
+              {devicesLoading ? (
+                <div className="loader inline" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>Loading your boards…</p></div>
+              ) : list.length === 0 ? (
                 <p className="muted">No extension boards linked to your account yet.</p>
               ) : (
                 list.map((b) => (
