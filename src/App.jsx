@@ -24,7 +24,6 @@ async function api(path, { method = "GET", body } = {}) {
 const C = { bg: "var(--bg)", panel: "var(--panel)", line: "var(--line)", text: "var(--text)", muted: "var(--muted)", accent: "var(--accent)", green: "var(--green)", amber: "var(--amber)", red: "var(--red)" };
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 :root{--bg:#0b0d10;--panel:#13161b;--line:#242932;--text:#f2f4f7;--muted:#8a93a2;--accent:#3b9cff;--green:#34d399;--amber:#fbbf24;--red:#f87171;--hover:#1b1f26;--field:#0b0d10;--plate1:#2b303a;--plate2:#171a20;--edge:#3a404b;--slot:#050607;--shadow:none;color-scheme:dark}
 :root[data-theme=light]{--bg:#f3f5f9;--panel:#ffffff;--line:#e2e7ef;--text:#0f172a;--muted:#64748b;--accent:#2563eb;--green:#059669;--amber:#d97706;--red:#dc2626;--hover:#f1f4f9;--field:#f8fafc;--plate1:#ffffff;--plate2:#e4e9f0;--edge:#c3ccd9;--slot:#1e293b;--shadow:0 1px 2px rgba(15,23,42,.05),0 10px 30px rgba(15,23,42,.06);color-scheme:light}
 *{box-sizing:border-box;margin:0}
@@ -54,10 +53,27 @@ body{background:var(--bg);transition:background .2s}
 .tools{display:flex;gap:10px;align-items:center;color:var(--muted);position:relative}
 .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;color:var(--text);background:var(--panel)}
 .dot{width:8px;height:8px;border-radius:50%}
-.iconbtn{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;padding:8px;border-radius:10px;display:inline-flex}
+.iconbtn{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;padding:8px;border-radius:10px;display:inline-flex;position:relative}
 .iconbtn:hover{color:var(--text);background:var(--hover)}
+.bellbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;line-height:1}
 .avatar{width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font:700 13px 'Manrope',sans-serif}
 .menu{position:absolute;right:0;top:46px;width:240px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:8px;z-index:30;color:var(--text)}
+.menu.notifmenu{width:min(360px,calc(100vw - 32px));padding:0;overflow:hidden}
+.notifhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}
+.notiflist{max-height:340px;overflow:auto}
+.notifitem{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45}
+.notifitem:first-child{border-top:0}
+.notifdot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px}
+.notifmeta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:3px}
+.notifempty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+.switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex:none}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switchtrack{width:44px;height:24px;border-radius:999px;background:var(--line);position:relative;transition:background .18s}
+.switchtrack::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+.switch input:checked+.switchtrack{background:var(--accent)}
+.switch input:checked+.switchtrack::after{transform:translateX(20px)}
+.switch input:focus-visible+.switchtrack{outline:2px solid var(--accent);outline-offset:2px}
+.switch input:disabled+.switchtrack{opacity:.45;cursor:not-allowed}
 .menu .who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .menu .who b{display:block;font-size:14px}.menu .who span{font-size:12px;color:var(--muted);word-break:break-all}
 .menu button{width:100%}
@@ -254,12 +270,16 @@ const EVENT_TEXT = {
   online: "Board came online", offline: "Board went offline",
   relay_on: "Socket turned on", relay_off: "Socket turned off",
   relay_fault: "Fault: the relay did not follow the command",
+  low_battery: "Backup battery low",
 };
+const CRITICAL_EVENTS = new Set(["mains_lost", "relay_fault", "offline", "low_battery"]);
 const describe = (e) =>
   e.type === "command_sent" ? `Command sent: ${e.detail?.command}` :
   e.type === "state_restored" ? `Last state restored: ${e.detail?.command}` :
-  (EVENT_TEXT[e.type] || e.type) + (e.type === "mains_lost" && e.detail?.batteryPercent != null ? ` (battery ${e.detail.batteryPercent}%)` : "");
-const toEntry = (e) => ({ k: `${e.type}|${e.ts}`, ts: e.ts, msg: describe(e) });
+  (EVENT_TEXT[e.type] || e.type) +
+    (e.type === "mains_lost" && e.detail?.batteryPercent != null ? ` (battery ${e.detail.batteryPercent}%)` : "") +
+    (e.type === "low_battery" && e.detail?.percent != null ? ` (${e.detail.percent}%)` : "");
+const toEntry = (e) => ({ k: `${e.type}|${e.ts}`, type: e.type, ts: e.ts, msg: describe(e) });
 const mergeLog = (a, b) => {
   const seen = new Set();
   return [...a, ...b].filter((x) => !seen.has(x.k) && seen.add(x.k)).sort((x, y) => (x.ts < y.ts ? 1 : x.ts > y.ts ? -1 : 0)).slice(0, 30);
@@ -529,6 +549,9 @@ export default function App() {
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [boards, setBoards] = useState({});
   const [menu, setMenu] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [seenAlertsAt, setSeenAlertsAt] = useState(() => { try { return localStorage.getItem("seenAlertsAt") || ""; } catch { return ""; } });
+  const [alertSaving, setAlertSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", id: "", code: "" });
   const [err, setErr] = useState("");
@@ -540,6 +563,7 @@ export default function App() {
   const [resent, setResent] = useState(false);
   const wsRef = useRef(null);
   const menuRef = useRef(null);
+  const notifRef = useRef(null);
   const idKey = list.map((b) => b.id).join(",");
   const idKeyRef = useRef(idKey);
   idKeyRef.current = idKey;
@@ -549,12 +573,13 @@ export default function App() {
   useEffect(() => { api("/api/auth/me").then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch {} }, [collapsed]);
   useEffect(() => {
-    if (!menu) return;
+    if (!menu && !notifOpen) return;
     const onPointerDown = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false);
+      if (menu && menuRef.current && !menuRef.current.contains(e.target)) setMenu(false);
+      if (notifOpen && notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     };
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setMenu(false);
+      if (e.key === "Escape") { setMenu(false); setNotifOpen(false); }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -562,7 +587,7 @@ export default function App() {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menu]);
+  }, [menu, notifOpen]);
   useEffect(() => {
     if (!user) { setDevicesLoading(false); return; }
     let active = true;
@@ -664,6 +689,19 @@ export default function App() {
     try { await api("/api/auth/resend-verification", { method: "POST" }); setResent(true); }
     catch (ex) { setAppError(ex.message || "Could not resend verification email."); }
   };
+  const toggleEmailAlerts = async () => {
+    if (!user?.emailVerified || alertSaving) return;
+    const next = !user.emailAlertsEnabled;
+    setAlertSaving(true);
+    setAppError("");
+    try {
+      const r = await api("/api/auth/preferences", { method: "PATCH", body: { emailAlertsEnabled: next } });
+      setUser((u) => (u ? { ...u, emailAlertsEnabled: !!r.emailAlertsEnabled } : u));
+    } catch (ex) {
+      setAppError(ex.message || "Could not update email alert settings.");
+    }
+    setAlertSaving(false);
+  };
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
   if (user === undefined) return (
@@ -687,6 +725,36 @@ export default function App() {
   const onlineN = list.filter((b) => stat(b).online).length;
   const onN = list.filter((b) => stat(b).online && stat(b).relay?.actual === "ON").length;
   const attention = list.filter((b) => { const x = stat(b); return !x.online || x.mains === "OFF" || x.relay?.match === false; }).length;
+  const alerts = list.flatMap((b) => {
+    const x = stat(b);
+    const items = x.log
+      .filter((e) => CRITICAL_EVENTS.has(e.type))
+      .map((e) => ({ k: `${b.id}|${e.k}`, boardName: b.name, type: e.type, ts: e.ts, msg: e.msg }));
+    const hasLowLog = x.log.some((e) => e.type === "low_battery");
+    if (!hasLowLog && x.battery?.percent != null && x.battery.percent < 20) {
+      items.push({
+        k: `${b.id}|low_battery|live`,
+        boardName: b.name,
+        type: "low_battery",
+        ts: new Date().toISOString(),
+        msg: `Backup battery low (${x.battery.percent}%)`,
+      });
+    }
+    return items;
+  }).sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0)).slice(0, 20);
+  const unreadCount = seenAlertsAt ? alerts.filter((a) => a.ts > seenAlertsAt).length : alerts.length;
+  const markAlertsRead = () => {
+    const stamp = alerts[0]?.ts || new Date().toISOString();
+    setSeenAlertsAt(stamp);
+    try { localStorage.setItem("seenAlertsAt", stamp); } catch {}
+  };
+  const toggleNotifs = () => {
+    setMenu(false);
+    setNotifOpen((open) => {
+      if (!open && alerts.length > 0) markAlertsRead();
+      return !open;
+    });
+  };
   const initials = (user.fullName || user.email).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
@@ -699,9 +767,38 @@ export default function App() {
       </div>
       <div className="tools">
         <button className="iconbtn" onClick={toggleTheme} aria-label="Switch theme">{theme === "dark" ? <FiSun size={19} /> : <FiMoon size={19} />}</button>
-        <button className="iconbtn" aria-label="Notifications"><FiBell size={19} /></button>
+        <div ref={notifRef} style={{ position: "relative", display: "inline-flex" }}>
+          <button className="iconbtn" onClick={toggleNotifs} aria-label="Notifications" aria-expanded={notifOpen} aria-haspopup="menu">
+            <FiBell size={19} />
+            {unreadCount > 0 && <span className="bellbadge" aria-label={`${unreadCount} unread alerts`}>{unreadCount > 9 ? "9+" : unreadCount}</span>}
+          </button>
+          {notifOpen && (
+            <div className="menu notifmenu" role="menu">
+              <div className="notifhead">
+                <span>Alerts</span>
+                <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>{alerts.length} recent</span>
+              </div>
+              <div className="notiflist">
+                {alerts.length === 0 ? (
+                  <div className="notifempty">All clear. No critical alerts.</div>
+                ) : (
+                  alerts.map((a) => (
+                    <div className="notifitem" key={a.k}>
+                      <span className="notifdot" style={{ background: a.type === "mains_lost" || a.type === "low_battery" ? C.amber : C.red }} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 600 }}>{a.boardName}</div>
+                        <div className="muted">{a.msg}</div>
+                        <div className="notifmeta"><span>{fmtStamp(a.ts)}</span></div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <div ref={menuRef} style={{ position: "relative", display: "inline-flex" }}>
-          <button className="avatar" onClick={() => setMenu((open) => !open)} aria-label="Account menu" aria-expanded={menu} aria-haspopup="menu">{initials}</button>
+          <button className="avatar" onClick={() => { setNotifOpen(false); setMenu((open) => !open); }} aria-label="Account menu" aria-expanded={menu} aria-haspopup="menu">{initials}</button>
           {menu && (
             <div className="menu" role="menu">
               <div className="who"><b>{user.fullName}</b><span>{user.email}</span></div>
@@ -936,6 +1033,31 @@ export default function App() {
                   <button className={`btn${theme === "light" ? " primary" : ""}`} onClick={() => setTheme("light")}><FiSun size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Light</button>
                   <button className={`btn${theme === "dark" ? " primary" : ""}`} onClick={() => setTheme("dark")}><FiMoon size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Dark</button>
                 </div>
+              </div>
+            </div>
+            <div className="card" style={{ marginTop: 20 }}>
+              <h3><FiBell size={16} /> Notifications</h3>
+              <div className="row" style={{ gap: 16 }}>
+                <div>
+                  <strong>Email alerts</strong>
+                  <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+                    Get an email when a board loses mains power, goes offline, hits a relay fault, or drops below 20% battery.
+                  </p>
+                  {!user.emailVerified && (
+                    <p style={{ color: C.amber, fontSize: 12, marginTop: 6 }}>Verify your email address first to enable email alerts.</p>
+                  )}
+                </div>
+                <label className="switch" aria-label="Enable email alerts">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-checked={!!user.emailAlertsEnabled}
+                    checked={!!user.emailAlertsEnabled}
+                    disabled={!user.emailVerified || alertSaving}
+                    onChange={toggleEmailAlerts}
+                  />
+                  <span className="switchtrack" />
+                </label>
               </div>
             </div>
             <div className="card" style={{ marginTop: 20 }}>
