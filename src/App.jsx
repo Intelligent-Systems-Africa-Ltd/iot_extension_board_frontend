@@ -141,6 +141,7 @@ body{background:var(--bg);transition:background .2s}
 
 .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 18px;margin-bottom:20px;border-radius:14px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:14px}
 .banner.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
+.banner.err{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--text);font-size:14px;margin-top:0}
 .info{color:var(--green);font-size:13px;margin-top:12px}
 .forgot{background:none;border:0;color:var(--accent);font:600 13px 'Manrope',sans-serif;cursor:pointer;padding:0}
 
@@ -534,6 +535,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar") === "collapsed");
   const [notice, setNotice] = useState("");
+  const [appError, setAppError] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [resent, setResent] = useState(false);
   const wsRef = useRef(null);
@@ -549,9 +551,10 @@ export default function App() {
     if (!user) { setDevicesLoading(false); return; }
     let active = true;
     setDevicesLoading(true);
+    setAppError("");
     api("/api/my/devices")
       .then((rows) => { if (active) setList(rows.map((r) => ({ id: r.deviceId, name: r.name }))); })
-      .catch(() => {})
+      .catch((ex) => { if (active) setAppError(ex.message || "Could not load your extension boards."); })
       .finally(() => { if (active) setDevicesLoading(false); });
     return () => { active = false; };
   }, [user?.id]);
@@ -615,12 +618,16 @@ export default function App() {
 
   const rename = async (id, name) => {
     const old = list;
+    setAppError("");
     setList((l) => l.map((b) => (b.id === id ? { ...b, name } : b)));
-    try { await api(`/api/my/devices/${id}`, { method: "PATCH", body: { name } }); } catch { setList(old); }
+    try { await api(`/api/my/devices/${id}`, { method: "PATCH", body: { name } }); }
+    catch (ex) { setList(old); setAppError(ex.message || "Could not rename the board."); }
   };
   const remove = async (b) => {
     if (!window.confirm(`Remove "${b.name}" from your account? You can add it again with its claim code.`)) return;
-    try { await api(`/api/my/devices/${b.id}`, { method: "DELETE" }); setList((l) => l.filter((x) => x.id !== b.id)); } catch {}
+    setAppError("");
+    try { await api(`/api/my/devices/${b.id}`, { method: "DELETE" }); setList((l) => l.filter((x) => x.id !== b.id)); }
+    catch (ex) { setAppError(ex.message || "Could not remove the board."); }
   };
   const closeModal = () => { setAdding(false); setErr(""); setForm({ name: "", id: "", code: "" }); };
   const add = async () => {
@@ -634,11 +641,12 @@ export default function App() {
   };
   const signOut = async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch {}
-    setMenu(false); setUser(null); setList([]); setBoards({});
+    setMenu(false); setUser(null); setList([]); setBoards({}); setAppError("");
   };
   const resend = async () => {
-  try { await api("/api/auth/resend-verification", { method: "POST" }); setResent(true); }
-  catch (ex) { setNotice(ex.message); }
+    setAppError("");
+    try { await api("/api/auth/resend-verification", { method: "POST" }); setResent(true); }
+    catch (ex) { setAppError(ex.message || "Could not resend verification email."); }
   };
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
@@ -715,6 +723,9 @@ export default function App() {
         )}
         {notice && (
           <div className="banner ok" role="status"><span>{notice}</span><button className="btn sm" onClick={() => setNotice("")}>Dismiss</button></div>
+        )}
+        {appError && (
+          <div className="banner err" role="alert"><span>{appError}</span><button className="btn sm" onClick={() => setAppError("")}>Dismiss</button></div>
         )}
 
         {tab === "overview" && (
