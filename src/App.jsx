@@ -158,6 +158,12 @@ body{background:var(--bg);transition:background .2s}
 .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 18px;margin-bottom:20px;border-radius:14px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:14px}
 .banner.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
 .banner.err{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--text);font-size:14px;margin-top:0}
+.toast{position:fixed;bottom:24px;right:24px;z-index:100;display:flex;align-items:center;gap:12px;max-width:min(420px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.3);animation:toastin .18s ease-out}
+.toast.ok{border-color:var(--green)}
+.toast.err{border-color:var(--red)}
+.toast button{background:none;border:0;color:var(--muted);cursor:pointer;font:600 12px 'Manrope',sans-serif;padding:4px 6px;border-radius:6px;flex:none}
+.toast button:hover{color:var(--text);background:var(--hover)}
+@keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .info{color:var(--green);font-size:13px;margin-top:12px}
 .forgot{background:none;border:0;color:var(--accent);font:600 13px 'Manrope',sans-serif;cursor:pointer;padding:0}
 
@@ -559,11 +565,19 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar") === "collapsed");
   const [notice, setNotice] = useState("");
   const [appError, setAppError] = useState("");
+  const [toast, setToast] = useState(null);
   const [resetToken, setResetToken] = useState("");
   const [resent, setResent] = useState(false);
   const wsRef = useRef(null);
   const menuRef = useRef(null);
   const notifRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const showToast = (msg, kind = "err") => {
+    clearTimeout(toastTimerRef.current);
+    setToast({ msg, kind });
+    toastTimerRef.current = setTimeout(() => setToast(null), 5000);
+  };
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
   const idKey = list.map((b) => b.id).join(",");
   const idKeyRef = useRef(idKey);
   idKeyRef.current = idKey;
@@ -676,8 +690,15 @@ export default function App() {
     if (!name) return setErr("Give the board a name, for example Refrigerator.");
     if (!id || !form.code.trim()) return setErr("Enter the device ID and the claim code from the box.");
     setBusy(true); setErr("");
-    try { const r = await api("/api/my/devices", { method: "POST", body: { deviceId: id, name, claimCode: form.code } }); setList((l) => [...l, { id: r.deviceId, name: r.name }]); closeModal(); }
-    catch (ex) { setErr(ex.message); }
+    try {
+      const r = await api("/api/my/devices", { method: "POST", body: { deviceId: id, name, claimCode: form.code } });
+      setList((l) => [...l, { id: r.deviceId, name: r.name }]);
+      closeModal();
+      showToast("Board added.", "ok");
+    } catch (ex) {
+      const fallback = ex.status === 409 ? "Already in your account." : "Invalid device ID or claim code.";
+      showToast(ex.message || fallback, "err");
+    }
     setBusy(false);
   };
   const signOut = async () => {
@@ -1103,6 +1124,12 @@ export default function App() {
             <button className="btn primary" onClick={add} disabled={busy}>{busy ? "Checking…" : "Add board"}</button>
           </div>
         </div>
+      </div>
+    )}
+    {toast && (
+      <div className={`toast ${toast.kind}`} role={toast.kind === "err" ? "alert" : "status"} aria-live="polite">
+        <span>{toast.msg}</span>
+        <button type="button" onClick={() => { clearTimeout(toastTimerRef.current); setToast(null); }}>Dismiss</button>
       </div>
     )}
   </div>
