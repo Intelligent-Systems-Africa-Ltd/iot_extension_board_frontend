@@ -110,9 +110,12 @@ button{touch-action:manipulation}
 .btn:hover:not(:disabled){background:var(--hover)}
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.danger:hover:not(:disabled){filter:brightness(1.08);background:var(--red)}
 .btn.sm{flex:none;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.busy{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.primary:disabled{opacity:.7}
+.btn.primary:disabled,.btn.danger:disabled{opacity:.75}
 .btn:focus-visible,.nav:focus-visible,.iconbtn:focus-visible,.avatar:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -130,11 +133,16 @@ button{touch-action:manipulation}
 .loader{min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--muted);font-family:'Manrope',system-ui,sans-serif;font-size:14px;font-weight:500}
 .loader.inline{min-height:220px;background:transparent}
 .spinner{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:spin .75s linear infinite}
+.spinner.sm{width:15px;height:15px;border-width:2px;border-color:rgba(255,255,255,.35);border-top-color:#fff;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.glow,.spinner{animation:none}}
 .empty{border:1px dashed var(--line);border-radius:18px;padding:64px 24px;text-align:center;color:var(--muted);background:var(--panel)}
 .modal{position:fixed;inset:0;background:rgba(2,6,12,.6);display:grid;place-items:center;z-index:50;padding:16px;overflow-y:auto}
 .modal .card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow-y:auto}
+.dialogicon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent);border:1px solid color-mix(in srgb,var(--red) 28%,transparent)}
+.dialogtitle{font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;letter-spacing:-.01em}
+.dialogdesc{font-size:14px;line-height:1.55;color:var(--muted);margin-bottom:4px}
+.dialogdesc strong{color:var(--text);overflow-wrap:anywhere}
 .field{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text);font:500 15px 'Manrope',sans-serif}
 .lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 7px;text-align:left}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -666,6 +674,9 @@ export default function App() {
   });
   const [alertSaving, setAlertSaving] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeErr, setRemoveErr] = useState("");
   const [form, setForm] = useState({ name: "", id: "", code: "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -694,13 +705,17 @@ export default function App() {
   useEffect(() => { api("/api/auth/me").then(setUser).catch(() => setUser(null)); }, []);
   useEffect(() => { try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch {} }, [collapsed]);
   useEffect(() => {
-    if (!menu && !notifOpen) return;
+    if (!menu && !notifOpen && !removeTarget) return;
     const onPointerDown = (e) => {
       if (menu && menuRef.current && !menuRef.current.contains(e.target)) setMenu(false);
       if (notifOpen && notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     };
     const onKeyDown = (e) => {
-      if (e.key === "Escape") { setMenu(false); setNotifOpen(false); }
+      if (e.key === "Escape") {
+        setMenu(false);
+        setNotifOpen(false);
+        if (removeTarget && !removing) { setRemoveTarget(null); setRemoveErr(""); }
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -708,7 +723,7 @@ export default function App() {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menu, notifOpen]);
+  }, [menu, notifOpen, removeTarget, removing]);
   useEffect(() => {
     if (!user) { setDevicesLoading(false); return; }
     let active = true;
@@ -785,11 +800,30 @@ export default function App() {
     try { await api(`/api/my/devices/${id}`, { method: "PATCH", body: { name } }); }
     catch (ex) { setList(old); setAppError(ex.message || "Could not rename the board."); }
   };
-  const remove = async (b) => {
-    if (!window.confirm(`Remove "${b.name}" from your account? You can add it again with its claim code.`)) return;
+  const remove = (b) => {
+    setRemoveErr("");
+    setRemoveTarget(b);
+  };
+  const closeRemoveModal = () => {
+    if (removing) return;
+    setRemoveTarget(null);
+    setRemoveErr("");
+  };
+  const confirmRemove = async () => {
+    if (!removeTarget || removing) return;
+    const target = removeTarget;
+    setRemoving(true);
+    setRemoveErr("");
     setAppError("");
-    try { await api(`/api/my/devices/${b.id}`, { method: "DELETE" }); setList((l) => l.filter((x) => x.id !== b.id)); }
-    catch (ex) { setAppError(ex.message || "Could not remove the board."); }
+    try {
+      await api(`/api/my/devices/${target.id}`, { method: "DELETE" });
+      setList((l) => l.filter((x) => x.id !== target.id));
+      setRemoveTarget(null);
+      showToast(`"${target.name}" removed.`, "ok");
+    } catch (ex) {
+      setRemoveErr(ex.message || "Could not remove the board.");
+    }
+    setRemoving(false);
   };
   const closeModal = () => { setAdding(false); setErr(""); setForm({ name: "", id: "", code: "" }); };
   const add = async () => {
@@ -1264,6 +1298,24 @@ export default function App() {
           <div className="btns" style={{ maxWidth: "none" }}>
             <button className="btn" onClick={closeModal}>Cancel</button>
             <button className="btn primary" onClick={add} disabled={busy}>{busy ? "Checking…" : "Add board"}</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {removeTarget && (
+      <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="rm-title" aria-describedby="rm-desc" onClick={closeRemoveModal}>
+        <div className="card" onClick={(e) => e.stopPropagation()}>
+          <div className="dialogicon" aria-hidden="true"><FiTrash2 size={20} /></div>
+          <h2 className="dialogtitle" id="rm-title">Remove extension board?</h2>
+          <p className="dialogdesc" id="rm-desc">
+            Remove <strong>&ldquo;{removeTarget.name}&rdquo;</strong> ({removeTarget.id}) from your account? You can add it again later with its claim code.
+          </p>
+          {removeErr && <p className="err" role="alert">{removeErr}</p>}
+          <div className="btns" style={{ maxWidth: "none" }}>
+            <button type="button" className="btn" onClick={closeRemoveModal} disabled={removing}>Cancel</button>
+            <button type="button" className="btn danger busy" onClick={confirmRemove} disabled={removing} aria-busy={removing}>
+              {removing ? <><span className="spinner sm" aria-hidden="true" /> Removing…</> : "Remove board"}
+            </button>
           </div>
         </div>
       </div>
