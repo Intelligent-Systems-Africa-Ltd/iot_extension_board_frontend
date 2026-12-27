@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import {
   FiHome, FiPower, FiThermometer, FiZap, FiSettings, FiBell, FiWifi, FiAlertTriangle, FiBatteryCharging,
-  FiDroplet, FiPlus, FiTrash2, FiEdit2, FiSun, FiMoon, FiLogOut, FiEye, FiEyeOff, FiActivity, FiSidebar, FiMail, FiLock, FiKey, FiArrowLeft, FiCheck,
+  FiDroplet, FiPlus, FiTrash2, FiEdit2, FiSun, FiMoon, FiLogOut, FiEye, FiEyeOff, FiActivity, FiSidebar, FiMail, FiLock, FiKey, FiArrowLeft, FiCheck, FiX,
 } from "react-icons/fi";
 
 // The app talks only to our backend. No broker details or passwords live here.
@@ -59,12 +59,17 @@ body{background:var(--bg);transition:background .2s}
 .avatar{width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font:700 13px 'Manrope',sans-serif}
 .menu{position:absolute;right:0;top:46px;width:240px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:8px;z-index:30;color:var(--text)}
 .menu.notifmenu{width:min(360px,calc(100vw - 32px));padding:0;overflow:hidden}
-.notifhead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}
+.notifhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}
+.notifheadright{display:flex;align-items:center;gap:10px}
+.menu button.notifclear{width:auto;background:none;border:0;color:var(--accent);font:600 12px 'Manrope',sans-serif;cursor:pointer;padding:2px 6px;border-radius:6px}
+.menu button.notifclear:hover{background:var(--hover)}
 .notiflist{max-height:340px;overflow:auto}
 .notifitem{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line);font-size:13px;line-height:1.45}
 .notifitem:first-child{border-top:0}
 .notifdot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px}
 .notifmeta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:3px}
+.menu button.notifdismiss{width:auto;flex:none;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}
+.menu button.notifdismiss:hover{color:var(--text);background:var(--hover)}
 .notifempty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
 .switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex:none}
 .switch input{position:absolute;opacity:0;width:0;height:0}
@@ -557,6 +562,13 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [seenAlertsAt, setSeenAlertsAt] = useState(() => { try { return localStorage.getItem("seenAlertsAt") || ""; } catch { return ""; } });
+  const [clearedAlertsAt, setClearedAlertsAt] = useState(() => { try { return localStorage.getItem("clearedAlertsAt") || ""; } catch { return ""; } });
+  const [dismissedAlerts, setDismissedAlerts] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("dismissedAlerts") || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  });
   const [alertSaving, setAlertSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", id: "", code: "" });
@@ -746,6 +758,7 @@ export default function App() {
   const onlineN = list.filter((b) => stat(b).online).length;
   const onN = list.filter((b) => stat(b).online && stat(b).relay?.actual === "ON").length;
   const attention = list.filter((b) => { const x = stat(b); return !x.online || x.mains === "OFF" || x.relay?.match === false; }).length;
+  const dismissedSet = new Set(dismissedAlerts);
   const alerts = list.flatMap((b) => {
     const x = stat(b);
     const items = x.log
@@ -762,12 +775,40 @@ export default function App() {
       });
     }
     return items;
-  }).sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0)).slice(0, 20);
+  })
+    .filter((a) => !dismissedSet.has(a.k) && (!clearedAlertsAt || a.ts > clearedAlertsAt))
+    .sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0))
+    .slice(0, 20);
   const unreadCount = seenAlertsAt ? alerts.filter((a) => a.ts > seenAlertsAt).length : alerts.length;
   const markAlertsRead = () => {
     const stamp = alerts[0]?.ts || new Date().toISOString();
     setSeenAlertsAt(stamp);
     try { localStorage.setItem("seenAlertsAt", stamp); } catch {}
+  };
+  const dismissAlert = (key) => {
+    setDismissedAlerts((prev) => {
+      if (prev.includes(key)) return prev;
+      const next = [...prev, key].slice(-200);
+      try { localStorage.setItem("dismissedAlerts", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+  const clearAllAlerts = () => {
+    const stamp = alerts[0]?.ts && alerts[0].ts > new Date().toISOString() ? alerts[0].ts : new Date().toISOString();
+    const keys = alerts.map((a) => a.k);
+    setClearedAlertsAt(stamp);
+    setSeenAlertsAt(stamp);
+    try {
+      localStorage.setItem("clearedAlertsAt", stamp);
+      localStorage.setItem("seenAlertsAt", stamp);
+    } catch {}
+    if (keys.length) {
+      setDismissedAlerts((prev) => {
+        const next = Array.from(new Set([...prev, ...keys])).slice(-200);
+        try { localStorage.setItem("dismissedAlerts", JSON.stringify(next)); } catch {}
+        return next;
+      });
+    }
   };
   const toggleNotifs = () => {
     setMenu(false);
@@ -797,7 +838,10 @@ export default function App() {
             <div className="menu notifmenu" role="menu">
               <div className="notifhead">
                 <span>Alerts</span>
-                <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>{alerts.length} recent</span>
+                <div className="notifheadright">
+                  {alerts.length > 0 && <button type="button" className="notifclear" onClick={clearAllAlerts}>Clear all</button>}
+                  <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>{alerts.length} recent</span>
+                </div>
               </div>
               <div className="notiflist">
                 {alerts.length === 0 ? (
@@ -811,6 +855,9 @@ export default function App() {
                         <div className="muted">{a.msg}</div>
                         <div className="notifmeta"><span>{fmtStamp(a.ts)}</span></div>
                       </div>
+                      <button type="button" className="notifdismiss" onClick={() => dismissAlert(a.k)} aria-label="Clear alert" title="Clear alert">
+                        <FiX size={15} />
+                      </button>
                     </div>
                   ))
                 )}
