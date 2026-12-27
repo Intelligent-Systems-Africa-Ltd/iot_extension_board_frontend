@@ -27,16 +27,18 @@ const css = `
 :root{--bg:#0b0d10;--panel:#13161b;--line:#242932;--text:#f2f4f7;--muted:#8a93a2;--accent:#3b9cff;--green:#34d399;--amber:#fbbf24;--red:#f87171;--hover:#1b1f26;--field:#0b0d10;--plate1:#2b303a;--plate2:#171a20;--edge:#3a404b;--slot:#050607;--shadow:none;color-scheme:dark}
 :root[data-theme=light]{--bg:#f3f5f9;--panel:#ffffff;--line:#e2e7ef;--text:#0f172a;--muted:#64748b;--accent:#2563eb;--green:#059669;--amber:#d97706;--red:#dc2626;--hover:#f1f4f9;--field:#f8fafc;--plate1:#ffffff;--plate2:#e4e9f0;--edge:#c3ccd9;--slot:#1e293b;--shadow:0 1px 2px rgba(15,23,42,.05),0 10px 30px rgba(15,23,42,.06);color-scheme:light}
 *{box-sizing:border-box;margin:0}
-html{overflow-y:scroll;scrollbar-gutter:stable}
+html{overflow-y:scroll;scrollbar-gutter:stable;-webkit-text-size-adjust:100%;overflow-x:clip}
 h1,h2,h3{color:inherit;font-family:inherit}
-html,body,#root{width:100%;min-height:100vh}
-body{background:var(--bg);transition:background .2s}
-.app{font-family:'Manrope',system-ui,sans-serif;color:var(--text);min-height:100vh;width:100%;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px clamp(16px,3vw,36px);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;min-height:78px}
-.tleft{display:flex;align-items:center;gap:44px;min-width:0}
+html,body,#root{width:100%;min-height:100vh;min-height:100dvh}
+body{background:var(--bg);transition:background .2s;overflow-x:clip}
+button,a,input,label{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+.app{font-family:'Manrope',system-ui,sans-serif;color:var(--text);min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,3vw,36px);padding-top:max(12px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;min-height:78px}
+.tleft{display:flex;align-items:center;gap:44px;min-width:0;flex:1 1 auto}
 
 .pagehead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.pagehead>div{text-align:left}
+.pagehead>div{text-align:left;min-width:0}
 .pagehead h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .pagehead p{color:var(--muted);font-size:14px;margin-top:4px}
 .body{display:flex;flex:1 1 auto;width:100%;min-width:0;align-items:stretch}
@@ -45,15 +47,16 @@ body{background:var(--bg);transition:background .2s}
 .side.collapsed{width:72px}
 .side.collapsed .nlabel{display:none}
 .side.collapsed .nav{justify-content:center;padding:11px 0}
-.brand{display:flex;align-items:center;gap:14px}
-.bname{font-weight:800;font-size:20px;line-height:1.1;letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand svg{flex:none}
+.bname{font-weight:800;font-size:20px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:500;background:none;border:0;cursor:pointer;text-align:left;font-family:inherit}
 .nav:hover{color:var(--text);background:var(--hover)}.nav.on{background:var(--hover);color:var(--text)}
 .main{flex:1 1 0;min-width:0;padding:26px clamp(16px,3vw,48px) 56px}
-.tools{display:flex;gap:10px;align-items:center;color:var(--muted);position:relative}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;color:var(--text);background:var(--panel)}
-.dot{width:8px;height:8px;border-radius:50%}
-.iconbtn{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;padding:8px;border-radius:10px;display:inline-flex;position:relative}
+.tools{display:flex;gap:10px;align-items:center;color:var(--muted);position:relative;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;color:var(--text);background:var(--panel);white-space:nowrap;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.iconbtn{background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;padding:8px;min-width:38px;min-height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;position:relative;flex:none}
 .iconbtn:hover{color:var(--text);background:var(--hover)}
 .bellbadge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;line-height:1}
 .avatar{width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font:700 13px 'Manrope',sans-serif}
@@ -88,11 +91,15 @@ body{background:var(--bg);transition:background .2s}
 .kpi b{display:block;font-size:30px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
 .unit{margin-bottom:44px}
 .uhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.uname{font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;color:var(--text)}
-.nameinput{font:700 20px 'Manrope',sans-serif;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:4px 10px;width:min(420px,80vw)}
-.uid{color:var(--muted);font-size:12px;letter-spacing:1px;margin-top:4px}
+.uhead>div:first-child{min-width:0;flex:1 1 200px}
+.uactions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.uname{font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:6px;color:var(--text);min-width:0;word-break:break-word}
+.nameinput{font:700 20px 'Manrope',sans-serif;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:4px 10px;width:min(420px,100%);max-width:100%}
+.uid{color:var(--muted);font-size:12px;letter-spacing:1px;margin-top:4px;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(260px,1fr) minmax(260px,1fr);gap:20px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;min-width:0;box-shadow:var(--shadow)}
+.cardhead{width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cardhead>div{min-width:0;flex:1 1 140px}
 .card h3{font-size:14px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:18px}
 .hero{display:flex;flex-direction:column;align-items:center;grid-row:span 2}
 .wide{grid-column:2 / -1}
@@ -103,34 +110,42 @@ body{background:var(--bg);transition:background .2s}
 .btn:hover:not(:disabled){background:var(--hover)}
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
-.btn.sm{flex:none;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.sm{flex:none;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.primary:disabled{opacity:.7}
 .btn:focus-visible,.nav:focus-visible,.iconbtn:focus-visible,.avatar:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 .row:first-of-type{border-top:0}
+.row strong{overflow-wrap:anywhere;text-align:right;min-width:0}
+.row .rowinfo{min-width:0;flex:1 1 auto;text-align:left}
+.row .rowinfo strong{text-align:left}
 .muted{color:var(--muted)}
-.log{max-height:190px;overflow:auto;font-size:13px;padding-right:16px;scrollbar-gutter:stable}
+.log{max-height:190px;overflow:auto;font-size:13px;padding-right:12px;scrollbar-gutter:stable}
 .bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:8px}
 .bar>div{height:100%;border-radius:6px;transition:width .25s}
 .glow{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
-.loader{min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--muted);font-family:'Manrope',system-ui,sans-serif;font-size:14px;font-weight:500}
+.loader{min-height:100vh;min-height:100dvh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg);color:var(--muted);font-family:'Manrope',system-ui,sans-serif;font-size:14px;font-weight:500}
 .loader.inline{min-height:220px;background:transparent}
 .spinner{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.glow,.spinner{animation:none}}
 .empty{border:1px dashed var(--line);border-radius:18px;padding:64px 24px;text-align:center;color:var(--muted);background:var(--panel)}
-.modal{position:fixed;inset:0;background:rgba(2,6,12,.6);display:grid;place-items:center;z-index:50;padding:16px}
-.modal .card{width:100%;max-width:440px}
+.modal{position:fixed;inset:0;background:rgba(2,6,12,.6);display:grid;place-items:center;z-index:50;padding:16px;overflow-y:auto}
+.modal .card{width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow-y:auto}
 .field{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text);font:500 15px 'Manrope',sans-serif}
 .lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 7px;text-align:left}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chip{border:1px solid var(--line);background:none;color:var(--muted);border-radius:999px;padding:5px 12px;font:500 13px 'Manrope',sans-serif;cursor:pointer}
 .chip:hover{color:var(--text);background:var(--hover)}
 .err{color:var(--red);font-size:13px;margin-top:12px}
-.auth{font-family:'Manrope',system-ui,sans-serif;color:var(--text);min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.auth{font-family:'Manrope',system-ui,sans-serif;color:var(--text);min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.authbrand{display:none;align-items:center;gap:12px;margin-bottom:28px}
+.authbrand span{font-weight:800;font-size:17px;letter-spacing:-.02em}
+.battnotice{color:var(--amber);text-align:left;margin-top:8px;min-height:40px;visibility:hidden}
+.battnotice.on{visibility:visible}
 
 .authside{position:relative;overflow:hidden;background:radial-gradient(900px 520px at 50% -10%,rgba(37,99,235,.6),transparent 62%),radial-gradient(700px 480px at 100% 110%,rgba(6,182,212,.35),transparent 58%),#060b1a;color:#fff;padding:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .authside::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
@@ -151,13 +166,91 @@ body{background:var(--bg);transition:background .2s}
 .authform .alt{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
 .authform .alt button{background:none;border:0;color:var(--accent);font:600 14px 'Manrope',sans-serif;cursor:pointer}
 .pwwrap{position:relative}.pwwrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
-@media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.hero{grid-row:auto;grid-column:1 / -1}.wide{grid-column:1 / -1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){
+ .grid{grid-template-columns:1fr 1fr}
+ .hero{grid-row:auto;grid-column:1 / -1}
+ .wide{grid-column:1 / -1}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:900px){
- .app{grid-template-columns:1fr}
- .side{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);z-index:10;padding:8px}
- .sdiv,.sidetoggle{display:none}.body{grid-template-columns:1fr}.tleft{gap:16px}.topbar{flex-wrap:wrap;padding:10px 16px}
- .auth{grid-template-columns:1fr}.authside{display:none}
- .side,.side.collapsed{width:100%}.side.collapsed .nlabel{display:inline}
+ .topbar{flex-wrap:nowrap;min-height:62px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));gap:12px}
+ .tleft{gap:12px}
+ .brand{gap:10px}
+ .brand svg{width:36px;height:36px}
+ .bname{font-size:17px}
+ .tools{gap:6px}
+ .side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;border-right:0;border-top:1px solid var(--line);z-index:20;padding:6px 6px max(6px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ .side.collapsed{width:100%}
+ .side .nav{flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;min-height:52px;font-size:11px;font-weight:600;text-align:center;min-width:0;border-radius:10px}
+ .side.collapsed .nav{padding:7px 2px}
+ .side .nlabel,.side.collapsed .nlabel{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sdiv,.sidetoggle{display:none}
+ .main{padding:20px 16px calc(92px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(80px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:none;justify-content:space-between}
+ .auth{grid-template-columns:1fr}
+ .authside{display:none}
+ .authbrand{display:flex}
+ .authform{padding:28px 20px max(28px,env(safe-area-inset-bottom))}
+}
+@media (max-width:768px){
+ .two{grid-template-columns:1fr;gap:16px}
+}
+@media (max-width:640px){
+ .topbar{min-height:58px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));gap:8px}
+ .bname{font-size:15px}
+ .brand svg{width:32px;height:32px}
+ .iconbtn{min-width:40px;min-height:40px;padding:8px}
+ .avatar{width:34px;height:34px;font-size:12px}
+ .menu{max-width:calc(100vw - 24px)}
+ .menu.notifmenu{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;right:12px;width:auto;max-width:none;max-height:calc(100dvh - 150px);display:flex;flex-direction:column}
+ .notiflist{max-height:none;flex:1 1 auto}
+ .main{padding:16px 14px calc(88px + env(safe-area-inset-bottom))}
+ .pagehead{margin-bottom:16px;gap:12px}
+ .pagehead h1{font-size:22px}
+ .pagehead p{font-size:13px}
+ .kpis{gap:10px;margin-bottom:22px}
+ .kpi{padding:14px 14px;border-radius:14px}
+ .kpi small{font-size:12px;gap:6px}
+ .kpi b{font-size:24px;margin-top:4px}
+ .unit{margin-bottom:30px}
+ .uhead{gap:10px;margin-bottom:12px}
+ .uname{font-size:18px}
+ .nameinput{font-size:16px;width:100%}
+ .grid{grid-template-columns:1fr;gap:14px}
+ .card{padding:18px 16px;border-radius:16px}
+ .card h3{margin-bottom:14px}
+ .state{font-size:36px}
+ .sub{font-size:13px}
+ .btns{gap:10px;margin-top:18px}
+ .btn{min-height:44px;padding:11px 12px}
+ .btn.sm{min-height:40px;padding:8px 13px;font-size:13px}
+ .gauges{gap:10px}
+ .log{max-height:220px;padding-right:4px}
+ .log .row{flex-direction:column;align-items:flex-start;gap:2px}
+ .log .row .muted{font-size:12px}
+ .battnotice{display:none;min-height:0}
+ .battnotice.on{display:block}
+ .row{padding:11px 0;font-size:13.5px}
+ .row.wraprow{flex-wrap:wrap}
+ .field{font-size:16px;padding:12px 13px}
+ .banner{padding:12px 14px;gap:10px;font-size:13px;margin-bottom:16px}
+ .empty{padding:40px 18px;border-radius:16px}
+ .modal{align-items:end;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
+ .modal .card{border-radius:18px;max-height:calc(100dvh - 24px)}
+ .authform{padding:24px 18px max(24px,env(safe-area-inset-bottom))}
+ .authform h1{font-size:24px}
+ .authform .iconbtn[aria-label="Switch theme"]{top:max(12px,env(safe-area-inset-top))!important;right:12px!important}
+}
+@media (max-width:520px){
+ .pagehead>.btn.sm{width:100%}
+ .uactions{width:100%;justify-content:space-between}
+}
+@media (max-width:380px){
+ .side .nav{font-size:10px;gap:3px;padding:6px 1px}
+ .bname{font-size:14px}
+ .kpi b{font-size:21px}
+ .btns{flex-wrap:wrap}
+ .btns .btn{min-width:120px}
 }
 
 .banner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 18px;margin-bottom:20px;border-radius:14px;border:1px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:14px}
@@ -375,6 +468,7 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
 
         {mode === "forgot" && sent ? (
           <div className="fcard">
+            <div className="authbrand"><Logo size={36} /><span>{PRODUCT_NAME}</span></div>
             <button type="button" className="backlink" onClick={() => go("login")}><FiArrowLeft size={16} /> Back to sign in</button>
             <div className="badge ok"><FiMail size={24} /></div>
             <h1>Check your email</h1>
@@ -390,6 +484,7 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
           </div>
         ) : (
           <form onSubmit={submit}>
+            <div className="authbrand"><Logo size={36} /><span>{PRODUCT_NAME}</span></div>
             {(mode === "forgot" || mode === "reset") && (
               <>
                 <button type="button" className="backlink" onClick={() => { go("login"); if (mode === "reset") onResetDone(); }}><FiArrowLeft size={16} /> Back to sign in</button>
@@ -478,7 +573,7 @@ function Unit({ meta, board, onCommand, onLog, onRename, onRemove }) {
           )}
           <div className="uid">DEVICE ID {id}</div>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="uactions">
           <span className="pill"><span className="dot" style={{ background: online ? C.green : C.red }} />{online ? "Board online" : "Board offline"}</span>
           <button className="btn sm" onClick={onRemove} aria-label={`Remove ${name}`}><FiTrash2 size={15} /> Remove</button>
         </div>
@@ -515,13 +610,13 @@ function Unit({ meta, board, onCommand, onLog, onRename, onRemove }) {
           </div>
           <div className="row"><span className="muted">Board</span>
             <strong style={{ color: online ? C.green : C.red }}><FiWifi style={{ verticalAlign: -2 }} /> {online ? "Online" : "Offline"}</strong></div>
-            <p className="sub" style={{ color: C.amber, textAlign: "left", marginTop: 8, minHeight: 40, visibility: onBattery ? "visible" : "hidden" }}>
+            <p className={`sub battnotice${onBattery ? " on" : ""}`}>
             Mains has failed. The board is reporting from its backup battery{pct != null ? `, at ${pct}%` : ""}.</p>
           </div>
 
         <div className="card">
           <h3><FiThermometer size={16} /> Inside the socket</h3>
-          <div className="two">
+          <div className="gauges">
             <Gauge value={temp} min={0} max={60} stops={FIRE} unit="°C" label="Temperature" decimals={1} />
             <Gauge value={hum} min={0} max={100} stops={WATER} unit="%" label="Humidity" icon={<FiDroplet style={{ verticalAlign: -2 }} />} />
           </div>
@@ -958,9 +1053,9 @@ export default function App() {
                   const fault = !unknown && board.relay.match === false;
                   return (
                     <div className="card" key={b.id} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                      <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                      <div className="cardhead">
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div style={{ fontWeight: 700, fontSize: 17, wordBreak: "break-word" }}>{b.name}</div>
                           <div className="uid">{b.id}</div>
                         </div>
                         <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
@@ -1001,14 +1096,14 @@ export default function App() {
                   const board = stat(b);
                   return (
                     <div className="card" key={b.id}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                      <div className="cardhead" style={{ marginBottom: 16 }}>
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div style={{ fontWeight: 700, fontSize: 17, wordBreak: "break-word" }}>{b.name}</div>
                           <div className="uid">{b.id}</div>
                         </div>
                         <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
                       </div>
-                      <div className="two">
+                      <div className="gauges">
                         <Gauge value={board.dht?.temperature ?? null} min={0} max={60} stops={FIRE} unit="°C" label="Temperature" decimals={1} />
                         <Gauge value={board.dht?.humidity ?? null} min={0} max={100} stops={WATER} unit="%" label="Humidity" icon={<FiDroplet style={{ verticalAlign: -2 }} />} />
                       </div>
@@ -1041,9 +1136,9 @@ export default function App() {
                   const battColor = pct == null ? C.muted : pct < 20 ? C.red : onBattery ? C.amber : C.green;
                   return (
                     <div className="card" key={b.id}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                      <div className="cardhead">
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: 17 }}>{b.name}</div>
+                          <div style={{ fontWeight: 700, fontSize: 17, wordBreak: "break-word" }}>{b.name}</div>
                           <div className="uid">{b.id}</div>
                         </div>
                         <span className="pill"><span className="dot" style={{ background: board.online ? C.green : C.red }} />{board.online ? "Online" : "Offline"}</span>
@@ -1105,8 +1200,8 @@ export default function App() {
             </div>
             <div className="card" style={{ marginTop: 20 }}>
               <h3><FiBell size={16} /> Notifications</h3>
-              <div className="row" style={{ gap: 16 }}>
-                <div>
+              <div className="row">
+                <div className="rowinfo">
                   <strong>Email alerts</strong>
                   <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>
                     Get an email when a board loses mains power, goes offline, hits a relay fault, or drops below 20% battery.
@@ -1139,8 +1234,8 @@ export default function App() {
                 <p className="muted">No extension boards linked to your account yet.</p>
               ) : (
                 list.map((b) => (
-                  <div className="row" key={b.id}>
-                    <div>
+                  <div className="row wraprow" key={b.id}>
+                    <div className="rowinfo">
                       <strong>{b.name}</strong>
                       <div className="uid" style={{ marginTop: 2 }}>{b.id}</div>
                     </div>
