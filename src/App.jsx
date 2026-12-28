@@ -278,6 +278,7 @@ button{touch-action:manipulation}
 .backlink:hover{color:var(--text)}
 .badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:22px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
 .badge.ok{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent);border-color:color-mix(in srgb,var(--green) 30%,transparent)}
+.badge.err{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent);border-color:color-mix(in srgb,var(--red) 30%,transparent)}
 .fine{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
 .tips{list-style:none;padding:0;margin:22px 0 24px;display:grid;gap:10px;font-size:13px;color:var(--muted)}
 .tips li{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -735,6 +736,7 @@ export default function App() {
   const [appError, setAppError] = useState("");
   const [toast, setToast] = useState(null);
   const [resetToken, setResetToken] = useState("");
+  const [verifyState, setVerifyState] = useState(null);   // { status: "verifying" | "ok" | "err", message?: string }
   const [resent, setResent] = useState(false);
   const wsRef = useRef(null);
   const menuRef = useRef(null);
@@ -790,9 +792,23 @@ export default function App() {
   if (!m) return;
   history.replaceState(null, "", window.location.pathname + window.location.search);   // remove the token from the address bar
   if (m[1] === "reset") setResetToken(m[2]);
-  else api("/api/auth/verify-email", { method: "POST", body: { token: m[2] } })
-    .then(() => { setNotice("Your email is verified. Thank you."); api("/api/auth/me").then(setUser).catch(() => {}); })
-    .catch((e) => setNotice(e.message));
+  else {
+    setVerifyState({ status: "verifying" });
+    api("/api/auth/verify-email", { method: "POST", body: { token: m[2] } })
+      .then(() => {
+        setVerifyState({
+          status: "ok",
+          message: "Your email address has been verified. You can now add and manage your extension boards.",
+        });
+        api("/api/auth/me").then(setUser).catch(() => {});
+      })
+      .catch((e) => {
+        setVerifyState({
+          status: "err",
+          message: e.message || "This verification link is invalid or has expired.",
+        });
+      });
+  }
   }, []);
 
   const patch = (id, fn) => setBoards((prev) => ({ ...prev, [id]: fn(prev[id] || blank()) }));
@@ -918,6 +934,65 @@ export default function App() {
   };
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
+  if (verifyState) return (
+    <>
+      <style>{css}</style>
+      <div className="auth">
+        <div className="authside">
+          <Logo size={76} />
+          <div className="awm">{PRODUCT_NAME}</div>
+          <h2>Control power from anywhere, and know what it is doing.</h2>
+          <p className="lead">Switch any appliance on or off from your phone, with live status from the socket itself.</p>
+          <div className="feats">
+            <div className="feat"><div className="ic"><FiPower size={20} /></div><b>Switch anywhere</b><span>On or off from your phone</span></div>
+            <div className="feat"><div className="ic"><FiActivity size={20} /></div><b>Live monitoring</b><span>Temperature, humidity and power</span></div>
+            <div className="feat"><div className="ic"><FiBatteryCharging size={20} /></div><b>Power-cut aware</b><span>Backup battery keeps reporting</span></div>
+          </div>
+          <small className="authfoot">© {new Date().getFullYear()} {PRODUCT_NAME}</small>
+        </div>
+
+        <div className="authform">
+          <button className="iconbtn" style={{ position: "absolute", top: 20, right: 20 }} onClick={toggleTheme} aria-label="Switch theme">{theme === "dark" ? <FiSun size={18} /> : <FiMoon size={18} />}</button>
+          <div className="fcard" role="status" aria-live="polite">
+            <div className="authbrand"><Logo size={36} /><span>{PRODUCT_NAME}</span></div>
+            {verifyState.status === "verifying" && (
+              <>
+                <div className="badge"><div className="spinner" aria-hidden="true" /></div>
+                <h1>Verifying your email…</h1>
+                <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>
+                  Please wait while we confirm your email address.
+                </p>
+              </>
+            )}
+            {verifyState.status === "ok" && (
+              <>
+                <div className="badge ok"><FiCheck size={26} /></div>
+                <h1>Email verified</h1>
+                <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>
+                  {verifyState.message}
+                </p>
+                <button type="button" className="btn primary" style={{ width: "100%", marginTop: 24 }} onClick={() => setVerifyState(null)}>
+                  {user ? "Continue to dashboard" : "Sign in"}
+                </button>
+              </>
+            )}
+            {verifyState.status === "err" && (
+              <>
+                <div className="badge err"><FiAlertTriangle size={24} /></div>
+                <h1>Verification failed</h1>
+                <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>
+                  {verifyState.message}
+                </p>
+                <button type="button" className="btn primary" style={{ width: "100%", marginTop: 24 }} onClick={() => setVerifyState(null)}>
+                  {user ? "Continue to dashboard" : "Back to sign in"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
   if (user === undefined) return (
     <>
       <style>{css}</style>
