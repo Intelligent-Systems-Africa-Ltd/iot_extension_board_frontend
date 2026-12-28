@@ -400,7 +400,7 @@ const fmtStamp = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium"
 
 // ───────── Sign in / Sign up ─────────
 function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone }) {
-  const [mode, setMode] = useState(resetToken ? "reset" : "login");   // login | signup | forgot | reset
+  const [mode, setMode] = useState(resetToken ? "reset" : "login");   // login | signup | verify | forgot | reset
   const [form, setForm] = useState({ fullName: "", email: "", password: "" });
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
@@ -408,6 +408,9 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [pendingUser, setPendingUser] = useState(null);
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [resending, setResending] = useState(false);
   useEffect(() => { if (resetToken) setMode("reset"); }, [resetToken]);
   useEffect(() => { if (notice) setInfo(notice); }, [notice]);
   useEffect(() => {
@@ -416,7 +419,7 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
     return () => clearTimeout(t);
   }, [cooldown]);
   const set = (k) => (e) => { setForm({ ...form, [k]: e.target.value }); setErr(""); };
-  const go = (m) => { setMode(m); setErr(""); setInfo(""); setSent(false); };
+  const go = (m) => { setMode(m); setErr(""); setInfo(""); setSent(false); if (m === "login" || m === "signup") { setPendingUser(null); setVerifyEmail(""); } };
   const signup = mode === "signup", needsEmail = mode !== "reset", needsPassword = mode !== "forgot";
 
   // Password strength (shown when choosing a new password)
@@ -429,7 +432,18 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
     setBusy(true); setErr(""); setInfo("");
     try {
       if (mode === "login") onAuthed(await api("/api/auth/login", { method: "POST", body: { email: form.email, password: form.password } }));
-      else if (mode === "signup") onAuthed(await api("/api/auth/register", { method: "POST", body: form }));
+      else if (mode === "signup") {
+        const res = await api("/api/auth/register", { method: "POST", body: form });
+        const createdUser = res?.user && typeof res.user === "object" ? res.user : res;
+        if (createdUser?.id && createdUser?.emailVerified) {
+          onAuthed(createdUser);
+        } else {
+          setPendingUser(createdUser?.id && createdUser?.email ? createdUser : null);
+          setVerifyEmail(createdUser?.email || form.email);
+          setMode("verify");
+          setCooldown(30);
+        }
+      }
       else if (mode === "forgot") {
         await api("/api/auth/forgot-password", { method: "POST", body: { email: form.email } });
         setSent(true); setCooldown(30);
@@ -445,6 +459,18 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
     setErr("");
     try { await api("/api/auth/forgot-password", { method: "POST", body: { email: form.email } }); setCooldown(30); }
     catch (ex) { setErr(ex.message); }
+  };
+  const resendVerify = async () => {
+    if (resending || cooldown > 0) return;
+    setResending(true); setErr(""); setInfo("");
+    try {
+      await api("/api/auth/resend-verification", { method: "POST" });
+      setInfo("Verification email sent.");
+      setCooldown(30);
+    } catch (ex) {
+      setErr(ex.status === 401 ? "Please sign in first to resend the verification email." : ex.message);
+    }
+    setResending(false);
   };
 
   const titles = { login: "Welcome back", signup: "Create your account", forgot: "Forgot your password?", reset: "Choose a new password" };
@@ -474,7 +500,31 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
       <div className="authform">
         <button className="iconbtn" style={{ position: "absolute", top: 20, right: 20 }} onClick={onTheme} aria-label="Switch theme">{theme === "dark" ? <FiSun size={18} /> : <FiMoon size={18} />}</button>
 
-        {mode === "forgot" && sent ? (
+        {mode === "verify" ? (
+          <div className="fcard">
+            <div className="authbrand"><Logo size={36} /><span>{PRODUCT_NAME}</span></div>
+            <button type="button" className="backlink" onClick={() => go("login")}><FiArrowLeft size={16} /> Back to sign in</button>
+            <div className="badge ok"><FiMail size={24} /></div>
+            <h1>Verify your email</h1>
+            <p className="muted" style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>
+              Your account is created. We sent a verification link to <b style={{ color: "var(--text)", overflowWrap: "anywhere" }}>{verifyEmail}</b>. Open the link in your email to verify your account.
+            </p>
+            <ul className="tips">
+              <li><FiCheck size={16} style={{ flex: "none", marginTop: 2 }} /> Check your spam or junk folder.</li>
+              <li><FiCheck size={16} style={{ flex: "none", marginTop: 2 }} /> You need to verify your email before adding a board.</li>
+            </ul>
+            {info && <p className="info" role="status" style={{ marginBottom: 12 }}>{info}</p>}
+            {err && <p className="err" role="alert" style={{ marginBottom: 12 }}>{err}</p>}
+            {pendingUser ? (
+              <button type="button" className="btn primary" style={{ width: "100%", marginBottom: 10 }} onClick={() => onAuthed(pendingUser)}>Continue to dashboard</button>
+            ) : (
+              <button type="button" className="btn primary" style={{ width: "100%", marginBottom: 10 }} onClick={() => go("login")}>Go to sign in</button>
+            )}
+            <button type="button" className="btn" style={{ width: "100%" }} disabled={cooldown > 0 || resending} onClick={resendVerify}>
+              {resending ? "Sending…" : cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend verification email"}
+            </button>
+          </div>
+        ) : mode === "forgot" && sent ? (
           <div className="fcard">
             <div className="authbrand"><Logo size={36} /><span>{PRODUCT_NAME}</span></div>
             <button type="button" className="backlink" onClick={() => go("login")}><FiArrowLeft size={16} /> Back to sign in</button>
@@ -772,7 +822,9 @@ export default function App() {
       sock.onclose = (ev) => {
         if (closed) return;
         if (ev.code === 4001) return;
-        api("/api/auth/me").catch((x) => { if (x.status === 401) setUser(null); });   // signed out elsewhere?
+        if (user.emailVerified) {
+          api("/api/auth/me").catch((x) => { if (x.status === 401) setUser(null); });   // signed out elsewhere?
+        }
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
       };
       sock.onerror = () => sock.close();
