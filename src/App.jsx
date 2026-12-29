@@ -10,8 +10,16 @@ const WS_URL = API.replace(/^http/, "ws") + "/ws";
 const PRODUCT_NAME = "Remote Socket Control";
 
 const TOKEN_KEY = "rs_token";
-const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
-const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {} };
+let memToken = "";
+const getToken = () => {
+  if (memToken) return memToken;
+  try { memToken = localStorage.getItem(TOKEN_KEY) || ""; } catch {}
+  return memToken;
+};
+const setToken = (t) => {
+  memToken = t || "";
+  try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {}
+};
 
 async function api(path, { method = "GET", body } = {}) {
   const headers = {};
@@ -812,6 +820,20 @@ export default function App() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [menu, notifOpen, removeTarget, removing]);
+  const handleUnauthorized = () => {
+    setToken("");
+    setMenu(false);
+    setNotifOpen(false);
+    setAdding(false);
+    setRemoveTarget(null);
+    setRemoveErr("");
+    setList([]);
+    setBoards({});
+    setAppError("");
+    setNotice("Your session has expired. Please sign in again.");
+    setUser(null);
+  };
+
   useEffect(() => {
     if (!user) { setDevicesLoading(false); return; }
     let active = true;
@@ -822,12 +844,7 @@ export default function App() {
       .catch((ex) => {
         if (!active) return;
         if (ex.status === 401) {
-          setToken("");
-          setList([]);
-          setBoards({});
-          setAppError("");
-          setNotice("Please sign in to continue.");
-          setUser(null);
+          handleUnauthorized();
           return;
         }
         setAppError(ex.message || "Could not load your extension boards.");
@@ -889,7 +906,7 @@ export default function App() {
         if (closed) return;
         if (ev.code === 4001) return;
         if (user.emailVerified) {
-          api("/api/auth/me").catch((x) => { if (x.status === 401) { setToken(""); setUser(null); } });   // signed out elsewhere?
+          api("/api/auth/me").catch((x) => { if (x.status === 401) handleUnauthorized(); });   // signed out elsewhere?
         }
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
       };
@@ -916,7 +933,11 @@ export default function App() {
     setAppError("");
     setList((l) => l.map((b) => (b.id === id ? { ...b, name } : b)));
     try { await api(`/api/my/devices/${id}`, { method: "PATCH", body: { name } }); }
-    catch (ex) { setList(old); setAppError(ex.message || "Could not rename the board."); }
+    catch (ex) {
+      setList(old);
+      if (ex.status === 401) { handleUnauthorized(); return; }
+      setAppError(ex.message || "Could not rename the board.");
+    }
   };
   const remove = (b) => {
     setRemoveErr("");
@@ -939,6 +960,7 @@ export default function App() {
       setRemoveTarget(null);
       showToast(`"${target.name}" removed.`, "ok");
     } catch (ex) {
+      if (ex.status === 401) { setRemoving(false); handleUnauthorized(); return; }
       setRemoveErr(ex.message || "Could not remove the board.");
     }
     setRemoving(false);
@@ -955,6 +977,7 @@ export default function App() {
       closeModal();
       showToast("Board added.", "ok");
     } catch (ex) {
+      if (ex.status === 401) { setBusy(false); handleUnauthorized(); return; }
       const fallback = ex.status === 409 ? "Already in your account." : "Invalid device ID or claim code.";
       showToast(ex.message || fallback, "err");
     }
@@ -968,7 +991,10 @@ export default function App() {
   const resend = async () => {
     setAppError("");
     try { await api("/api/auth/resend-verification", { method: "POST" }); setResent(true); }
-    catch (ex) { setAppError(ex.message || "Could not resend verification email."); }
+    catch (ex) {
+      if (ex.status === 401) { handleUnauthorized(); return; }
+      setAppError(ex.message || "Could not resend verification email.");
+    }
   };
   const toggleEmailAlerts = async () => {
     if (!user?.emailVerified || alertSaving) return;
@@ -979,6 +1005,7 @@ export default function App() {
       const r = await api("/api/auth/preferences", { method: "PATCH", body: { emailAlertsEnabled: next } });
       setUser((u) => (u ? { ...u, emailAlertsEnabled: !!r.emailAlertsEnabled } : u));
     } catch (ex) {
+      if (ex.status === 401) { setAlertSaving(false); handleUnauthorized(); return; }
       setAppError(ex.message || "Could not update email alert settings.");
     }
     setAlertSaving(false);
