@@ -436,11 +436,17 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
       else if (mode === "signup") {
         const res = await api("/api/auth/register", { method: "POST", body: form });
         const createdUser = res?.user && typeof res.user === "object" ? res.user : res;
-        if (createdUser?.id && createdUser?.emailVerified) {
-          onAuthed(createdUser);
+        let sessionUser = null;
+        try {
+          sessionUser = await api("/api/auth/me");
+        } catch {
+          sessionUser = null;
+        }
+        if (sessionUser?.id && sessionUser?.emailVerified) {
+          onAuthed(sessionUser);
         } else {
-          setPendingUser(createdUser?.id && createdUser?.email ? createdUser : null);
-          setVerifyEmail(createdUser?.email || form.email);
+          setPendingUser(sessionUser?.id ? sessionUser : null);
+          setVerifyEmail(sessionUser?.email || createdUser?.email || form.email);
           setMode("verify");
           setCooldown(30);
         }
@@ -521,9 +527,11 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
             ) : (
               <button type="button" className="btn primary" style={{ width: "100%", marginBottom: 10 }} onClick={() => go("login")}>Go to sign in</button>
             )}
-            <button type="button" className="btn" style={{ width: "100%" }} disabled={cooldown > 0 || resending} onClick={resendVerify}>
-              {resending ? "Sending…" : cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend verification email"}
-            </button>
+            {pendingUser && (
+              <button type="button" className="btn" style={{ width: "100%" }} disabled={cooldown > 0 || resending} onClick={resendVerify}>
+                {resending ? "Sending…" : cooldown > 0 ? `Resend email in ${cooldown}s` : "Resend verification email"}
+              </button>
+            )}
           </div>
         ) : mode === "forgot" && sent ? (
           <div className="fcard">
@@ -783,7 +791,18 @@ export default function App() {
     setAppError("");
     api("/api/my/devices")
       .then((rows) => { if (active) setList(rows.map((r) => ({ id: r.deviceId, name: r.name }))); })
-      .catch((ex) => { if (active) setAppError(ex.message || "Could not load your extension boards."); })
+      .catch((ex) => {
+        if (!active) return;
+        if (ex.status === 401) {
+          setList([]);
+          setBoards({});
+          setAppError("");
+          setNotice("Please sign in to continue.");
+          setUser(null);
+          return;
+        }
+        setAppError(ex.message || "Could not load your extension boards.");
+      })
       .finally(() => { if (active) setDevicesLoading(false); });
     return () => { active = false; };
   }, [user?.id]);
@@ -800,7 +819,7 @@ export default function App() {
           status: "ok",
           message: "Your email address has been verified. You can now add and manage your extension boards.",
         });
-        api("/api/auth/me").then(setUser).catch(() => {});
+        api("/api/auth/me").then(setUser).catch((err) => { if (err.status === 401) setUser(null); });
       })
       .catch((e) => {
         setVerifyState({
