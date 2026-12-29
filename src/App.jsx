@@ -9,10 +9,23 @@ const API = import.meta.env.VITE_API_URL || `http://${window.location.hostname}:
 const WS_URL = API.replace(/^http/, "ws") + "/ws";
 const PRODUCT_NAME = "Remote Socket Control";
 
+const TOKEN_KEY = "rs_token";
+const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {} };
+
 async function api(path, { method = "GET", body } = {}) {
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
   let res;
   try {
-    res = await fetch(API + path, { method, credentials: "include", headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+    res = await fetch(API + path, {
+      method,
+      credentials: "include",
+      headers: Object.keys(headers).length ? headers : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
   } catch { throw Object.assign(new Error("Cannot reach the server. Is the backend running?"), { status: 0 }); }
   let data = null;
   try { data = await res.json(); } catch {}
@@ -432,10 +445,17 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
     e.preventDefault();
     setBusy(true); setErr(""); setInfo("");
     try {
-      if (mode === "login") onAuthed(await api("/api/auth/login", { method: "POST", body: { email: form.email, password: form.password } }));
-      else if (mode === "signup") {
+      if (mode === "login") {
+        const res = await api("/api/auth/login", { method: "POST", body: { email: form.email, password: form.password } });
+        const { token, ...userData } = res || {};
+        if (token) setToken(token);
+        onAuthed(userData);
+      } else if (mode === "signup") {
         const res = await api("/api/auth/register", { method: "POST", body: form });
-        const createdUser = res?.user && typeof res.user === "object" ? res.user : res;
+        const rawUser = res?.user && typeof res.user === "object" ? res.user : res;
+        const { token: resToken, ...createdUser } = rawUser || {};
+        const authToken = res?.token || resToken;
+        if (authToken) setToken(authToken);
         let sessionUser = null;
         try {
           sessionUser = await api("/api/auth/me");
@@ -456,6 +476,7 @@ function AuthScreen({ onAuthed, theme, onTheme, resetToken, notice, onResetDone 
         setSent(true); setCooldown(30);
       } else {
         await api("/api/auth/reset-password", { method: "POST", body: { token: resetToken, password: form.password } });
+        setToken("");
         setForm({ ...form, password: "" }); setMode("login"); onResetDone();
         setInfo("Password updated. Sign in with your new password.");
       }
@@ -762,7 +783,14 @@ export default function App() {
 
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("theme", theme); } catch {} }, [theme]);
   useEffect(() => { document.title = PRODUCT_NAME; }, []);
-  useEffect(() => { api("/api/auth/me").then(setUser).catch(() => setUser(null)); }, []);
+  useEffect(() => {
+    api("/api/auth/me")
+      .then(setUser)
+      .catch((ex) => {
+        if (ex.status === 401) setToken("");
+        setUser(null);
+      });
+  }, []);
   useEffect(() => { try { localStorage.setItem("sidebar", collapsed ? "collapsed" : "open"); } catch {} }, [collapsed]);
   useEffect(() => {
     if (!menu && !notifOpen && !removeTarget) return;
@@ -794,6 +822,7 @@ export default function App() {
       .catch((ex) => {
         if (!active) return;
         if (ex.status === 401) {
+          setToken("");
           setList([]);
           setBoards({});
           setAppError("");
@@ -819,7 +848,7 @@ export default function App() {
           status: "ok",
           message: "Your email address has been verified. You can now add and manage your extension boards.",
         });
-        api("/api/auth/me").then(setUser).catch((err) => { if (err.status === 401) setUser(null); });
+        api("/api/auth/me").then(setUser).catch((err) => { if (err.status === 401) { setToken(""); setUser(null); } });
       })
       .catch((e) => {
         setVerifyState({
@@ -843,6 +872,8 @@ export default function App() {
       sock.onopen = () => {
         if (closed) return;
         retry = 0;
+        const token = getToken();
+        if (token) sock.send(JSON.stringify({ type: "auth", token }));
         sock.send(JSON.stringify({ type: "subscribe", devices: idKeyRef.current ? idKeyRef.current.split(",") : [] }));
       };
       sock.onmessage = (e) => {
@@ -858,7 +889,7 @@ export default function App() {
         if (closed) return;
         if (ev.code === 4001) return;
         if (user.emailVerified) {
-          api("/api/auth/me").catch((x) => { if (x.status === 401) setUser(null); });   // signed out elsewhere?
+          api("/api/auth/me").catch((x) => { if (x.status === 401) { setToken(""); setUser(null); } });   // signed out elsewhere?
         }
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
       };
@@ -931,6 +962,7 @@ export default function App() {
   };
   const signOut = async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+    setToken("");
     setMenu(false); setUser(null); setList([]); setBoards({}); setAppError("");
   };
   const resend = async () => {
